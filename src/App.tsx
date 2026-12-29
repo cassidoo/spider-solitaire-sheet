@@ -4,11 +4,10 @@ import {
 } from 'ag-grid-community'
 import type { CellClickedEvent, CellKeyDownEvent, ColDef, ICellRendererParams } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
-import {
-  address, canLand, canPick, cardName, cardText, columns, hasWon, nearWin, newGame, play, score, totalRuns,
-} from './game.ts'
-import type { Action, Game, Position } from './game.ts'
+import { address, canLand, cardName, cardText, columns, hasWon, score, totalRuns } from './game.ts'
 import { useCascade } from './cascade.ts'
+import { activate, clearSelection, openSheet, undo } from './session.ts'
+import type { SheetSession } from './session.ts'
 import './App.css'
 
 ModuleRegistry.registerModules([CellStyleModule, ClientSideRowModelModule, PinnedRowModule])
@@ -46,68 +45,6 @@ type Cell = {
   complete?: boolean
 }
 type SheetRow = { id: string; number: number; cells: Cell[] }
-type SheetSession = {
-  game: Game
-  history: Game[]
-  preview: boolean
-  pick: Position | null
-  formula: string
-  name: string
-  status: string
-  error?: boolean
-}
-
-function openSheet(preview = false): SheetSession {
-  return {
-    game: preview ? nearWin() : newGame(),
-    history: [],
-    preview,
-    pick: null,
-    name: 'A1',
-    formula: preview ? '=PREVIEW("ONE MOVE TO WIN")' : '=OPEN("Q4 FINAL REVIEW")',
-    status: preview ? 'Preview: move the ace in C2 to column H.' : 'Select a face-up card to pick up a stack.',
-  }
-}
-
-function formulaFor(game: Game, action: Action) {
-  if (action.type === 'deal') return '=DEAL(A1, A:J)'
-  const pile = game.tableau[action.from.column]
-  const first = address(action.from)
-  const last = address({ column: action.from.column, depth: pile.length - 1 })
-  const range = first === last ? first : `${first}:${last}`
-  const cards = first === last ? cardText(pile[action.from.depth]) : `${cardText(pile[action.from.depth])}..${cardText(pile[pile.length - 1])}`
-  const destination = address({ column: action.to, depth: game.tableau[action.to].length })
-  return `=MOVE(${range}, "${cards}", ${destination})`
-}
-
-function commit(state: SheetSession, action: Action): SheetSession {
-  const result = play(state.game, action)
-  if ('error' in result) return { ...state, error: true, status: result.error }
-  const won = hasWon(result.game)
-  const formula = formulaFor(state.game, action)
-  const runText = result.collected === 1 ? 'One run filed.' : `${result.collected} runs filed.`
-  return {
-    ...state,
-    game: result.game,
-    history: [...state.history, state.game],
-    pick: null,
-    error: false,
-    name: action.type === 'deal' ? 'A1' : address({ column: action.to, depth: state.game.tableau[action.to].length }),
-    formula: result.collected ? `=FILE_RUNS(${formula.slice(1)}, ${result.collected})` : formula,
-    status: won ? 'Quarter closed. All eight runs filed!' : result.collected ? runText :
-      action.type === 'deal' ? 'Dealt one card to every column.' : 'Stack moved.',
-  }
-}
-
-function undo(state: SheetSession): SheetSession {
-  const game = state.history.at(-1)
-  if (!game) return state
-  return {
-    ...state, game, history: state.history.slice(0, -1), pick: null, error: false,
-    name: 'A1', formula: '=UNDO()', status: 'Last action undone.',
-  }
-}
-
 function renderCell(params: ICellRendererParams<SheetRow, Cell>) {
   const cell = params.value
   const firstColumn = params.column?.getColId() === 'A'
@@ -213,43 +150,13 @@ function App() {
     ],
   }], [game])
 
-  function activate(column: number, rowIndex: number, pinned: boolean) {
+  function activateAt(column: number, rowIndex: number, pinned: boolean) {
     setFocusName(null)
-    setState(current => {
-      if (hasWon(current.game)) return current
-      if (pinned) return column === 0 ? commit(current, { type: 'deal' }) : current
-      const pick = current.pick
-      const position = { column, depth: rowIndex }
-      const name = address(position)
-      const switching = Boolean(pick && pick.column !== column)
-      if (pick && switching) {
-        if (canLand(current.game, pick, column)) return commit(current, { type: 'move', from: pick, to: column })
-        if (!canPick(current.game, position)) {
-          return {
-            ...current, pick: null, name, formula: '=CLEAR_SELECTION()', error: true,
-            status: 'That column needs a card one rank higher, or no cards. Selection cleared.',
-          }
-        }
-      } else if (pick?.depth === rowIndex) {
-        return { ...current, pick: null, name, formula: '=CLEAR_SELECTION()', error: false, status: 'Selection cleared.' }
-      }
-      if (!canPick(current.game, position)) {
-        return { ...current, pick: null, name, error: true, status: 'Choose a face-up card with a descending stack below it.' }
-      }
-      const last = address({ column, depth: current.game.tableau[column].length - 1 })
-      return {
-        ...current, pick: position, name,
-        formula: `=SELECT(${name === last ? name : `${name}:${last}`})`,
-        status: switching
-          ? 'Selected this stack instead. Legal targets have a dashed outline.'
-          : 'Choose a destination column. Legal targets have a dashed outline.',
-        error: false,
-      }
-    })
+    setState(current => activate(current, column, rowIndex, pinned))
   }
 
   function activateCell({ column, rowIndex, node }: CellClickedEvent<SheetRow> | CellKeyDownEvent<SheetRow>) {
-    if (rowIndex !== null) activate(columns.indexOf(column.getColId()), rowIndex, node.rowPinned === 'top')
+    if (rowIndex !== null) activateAt(columns.indexOf(column.getColId()), rowIndex, node.rowPinned === 'top')
   }
 
   function reset(preview = false) {
@@ -318,9 +225,7 @@ function App() {
                 activateCell(event)
               }
               if (key.key === 'Escape') {
-                setState(current => current.pick ? {
-                  ...current, pick: null, formula: '=CLEAR_SELECTION()', status: 'Selection cleared.', error: false,
-                } : current)
+                setState(clearSelection)
               }
             }}
           />
