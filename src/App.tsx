@@ -8,6 +8,13 @@ import { address, canLand, cardName, cardText, columns, hasWon, score, totalRuns
 import { useCascade } from './cascade.ts'
 import { activate, clearSelection, openSheet, undo } from './session.ts'
 import type { SheetSession } from './session.ts'
+import { TitleBar } from './components/TitleBar.tsx'
+import { Toolbar } from './components/Toolbar.tsx'
+import { FormulaBar } from './components/FormulaBar.tsx'
+import { HowToPlay } from './components/HowToPlay.tsx'
+import { SheetTabs } from './components/SheetTabs.tsx'
+import type { SheetId } from './components/SheetTabs.tsx'
+import { StatusBar } from './components/StatusBar.tsx'
 import './App.css'
 
 ModuleRegistry.registerModules([CellStyleModule, ClientSideRowModelModule, PinnedRowModule])
@@ -15,10 +22,6 @@ ModuleRegistry.registerModules([CellStyleModule, ClientSideRowModelModule, Pinne
 const rowHeight = 34
 const headerHeight = 28
 const minimumRows = 10
-const sheets = [
-  { id: 'game', label: 'Sheet1' },
-  { id: 'help', label: 'How to play' },
-]
 const theme = themeQuartz.withParams({
   backgroundColor: '#fdfdfa',
   foregroundColor: '#1b3028',
@@ -74,7 +77,7 @@ const columnDefs: ColDef<SheetRow, Cell>[] = columns.map((letter, column) => ({
 
 function App() {
   const [state, setState] = useState<SheetSession>(() => openSheet())
-  const [activeSheet, setActiveSheet] = useState('game')
+  const [activeSheet, setActiveSheet] = useState<SheetId>('game')
   const showHelp = activeSheet === 'help'
   const [focusName, setFocusName] = useState<string | null>(null)
   const [board, setBoard] = useState<HTMLDivElement | null>(null)
@@ -169,33 +172,16 @@ function App() {
   return (
     <main>
       <section className="workbook" aria-label="Spider Solitaire workbook">
-        <header className="titlebar">
-          <svg className="file-icon" viewBox="0 0 20 24" aria-hidden="true">
-            <path fill="currentColor" d="M2 0h11l7 7v15a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Z" />
-            <path fill="#79ba99" d="M13 0v7h7Z" />
-            <path fill="none" stroke="var(--ink)" strokeWidth="1.5" d="M4 10h12v9H4zM4 14.5h12M9 10v9" />
-          </svg>
-          <h1 className="filename">Q4_Final_Review_v3_FINAL.xlsx</h1>
-        </header>
-        <div className="toolbar" hidden={showHelp}>
-          <button type="button" onClick={() => reset()}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>
-            New game
-          </button>
-          <button type="button" disabled={!state.history.length} onClick={() => { setFocusName(null); setState(undo) }}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2 2 5.5 5.5 9M2 5.5h8a4 4 0 0 1 0 8H7" /></svg>
-            Undo
-          </button>
-          <button className="preview-button" type="button" aria-pressed={preview} onClick={() => reset(true)}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5Z" /></svg>
-            Pretend I won!
-          </button>
-        </div>
-        <div className="formula-bar" aria-label="Formula bar" hidden={showHelp}>
-          <span className="name-box" aria-label="Cell reference">{focusName ?? state.name}</span>
-          <span className="function-mark" aria-hidden="true">ƒx</span>
-          <output className="formula" aria-live="off">{state.formula}</output>
-        </div>
+        <TitleBar />
+        <Toolbar
+          hidden={showHelp}
+          canUndo={state.history.length > 0}
+          preview={preview}
+          onNewGame={() => reset()}
+          onUndo={() => { setFocusName(null); setState(undo) }}
+          onPreview={() => reset(true)}
+        />
+        <FormulaBar hidden={showHelp} name={focusName ?? state.name} formula={state.formula} />
 
         <div className="board" ref={setBoard} id="game" role="tabpanel" aria-labelledby="game-tab" hidden={showHelp}>
           <AgGridReact<SheetRow>
@@ -230,54 +216,14 @@ function App() {
             }}
           />
         </div>
-        <section className="instructions" id="help" role="tabpanel" aria-labelledby="help-tab" tabIndex={0} hidden={!showHelp}>
-          <h2>How to play</h2>
-          <ul>
-            <li>Standard rules for spider solitaire apply! Make columns of card sequences in order. King through Ace is a finished column.</li>
-            <li>Click a face-up card to pick up a single card or stack, then click where you want that card or stack to go.</li>
-            <li>You can also use arrow keys to move between cells, and Enter or Space to select/place cards.</li>
-            <li>Click <strong>Stock</strong> to deal one card to each column.</li>
-          </ul>
-          <h2>About</h2>
-          <p>
-            This project was lovingly built by <a href="https://cassidoo.co" target="_blank" rel="noopener noreferrer">@cassidoo</a> and
-            is open source on <a href="https://github.com/cassidoo/spider-solitaire-sheet" target="_blank" rel="noopener noreferrer">GitHub</a>!
-          </p>
-        </section>
-        <div className="sheet-tabs">
-          <span className="sheet-nav" aria-hidden="true">‹ &nbsp; ›</span>
-          <div role="tablist" aria-label="Workbook sheets">
-            {sheets.map(({ id, label }) => (
-              <button
-                key={id}
-                id={`${id}-tab`}
-                type="button"
-                role="tab"
-                className="sheet-tab"
-                aria-controls={id}
-                aria-selected={activeSheet === id}
-                tabIndex={activeSheet === id ? 0 : -1}
-                onClick={() => setActiveSheet(id)}
-                onKeyDown={event => {
-                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-                  event.preventDefault()
-                  const next = event.key === 'Home' ? 'game' : event.key === 'End' ? 'help' : showHelp ? 'game' : 'help'
-                  setActiveSheet(next)
-                  document.getElementById(`${next}-tab`)?.focus()
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="sheet-mode">{preview ? 'Preview' : '1 suit'}</span>
-          <span className="credit">Built with AG Grid</span>
-        </div>
-        <div className={`status${!showHelp && state.error ? ' status--error' : ''}${won ? ' status--won' : ''}`}>
-          <span className="status-light" aria-hidden="true" />
-          <span role="status">{showHelp ? 'Select Sheet1 to return to your game.' : state.status}</span>
-          <span className="run-count">{game.runs.length} / {totalRuns} runs filed</span>
-        </div>
+        <HowToPlay hidden={!showHelp} />
+        <SheetTabs active={activeSheet} preview={preview} onSelect={setActiveSheet} />
+        <StatusBar
+          message={showHelp ? 'Select Sheet1 to return to your game.' : state.status}
+          error={!showHelp && Boolean(state.error)}
+          won={won}
+          runs={game.runs.length}
+        />
       </section>
     </main>
   )
