@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ClientSideRowModelModule, ModuleRegistry, PinnedRowModule, themeQuartz,
+  CellStyleModule, ClientSideRowModelModule, ModuleRegistry, PinnedRowModule, themeQuartz,
 } from 'ag-grid-community'
 import type { CellClickedEvent, CellKeyDownEvent, ColDef, ICellRendererParams } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
@@ -11,7 +11,7 @@ import type { Action, Game, Position } from './game.ts'
 import { useCascade } from './cascade.ts'
 import './App.css'
 
-ModuleRegistry.registerModules([ClientSideRowModelModule, PinnedRowModule])
+ModuleRegistry.registerModules([CellStyleModule, ClientSideRowModelModule, PinnedRowModule])
 
 const rowHeight = 34
 const headerHeight = 28
@@ -219,20 +219,31 @@ function App() {
       if (hasWon(current.game)) return current
       if (pinned) return column === 0 ? commit(current, { type: 'deal' }) : current
       const pick = current.pick
-      if (pick && pick.column !== column) return commit(current, { type: 'move', from: pick, to: column })
       const position = { column, depth: rowIndex }
       const name = address(position)
-      if (pick?.depth === rowIndex) {
+      const switching = Boolean(pick && pick.column !== column)
+      if (pick && switching) {
+        if (canLand(current.game, pick, column)) return commit(current, { type: 'move', from: pick, to: column })
+        if (!canPick(current.game, position)) {
+          return {
+            ...current, pick: null, name, formula: '=CLEAR_SELECTION()', error: true,
+            status: 'That column needs a card one rank higher, or no cards. Selection cleared.',
+          }
+        }
+      } else if (pick?.depth === rowIndex) {
         return { ...current, pick: null, name, formula: '=CLEAR_SELECTION()', error: false, status: 'Selection cleared.' }
       }
       if (!canPick(current.game, position)) {
-        return { ...current, name, error: true, status: 'Choose a face-up card with a descending stack below it.' }
+        return { ...current, pick: null, name, error: true, status: 'Choose a face-up card with a descending stack below it.' }
       }
       const last = address({ column, depth: current.game.tableau[column].length - 1 })
       return {
         ...current, pick: position, name,
         formula: `=SELECT(${name === last ? name : `${name}:${last}`})`,
-        status: 'Choose a destination column. Legal targets have a dashed outline.', error: false,
+        status: switching
+          ? 'Selected this stack instead. Legal targets have a dashed outline.'
+          : 'Choose a destination column. Legal targets have a dashed outline.',
+        error: false,
       }
     })
   }
