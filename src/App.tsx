@@ -281,7 +281,7 @@ function App() {
           </button>
           <button className="preview-button" type="button" aria-pressed={preview} onClick={() => reset(true)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5Z" /></svg>
-            pretend I won
+            Pretend I won!
           </button>
         </div>
         <div className="formula-bar" aria-label="Formula bar" hidden={showHelp}>
@@ -336,7 +336,7 @@ function App() {
           <h2>About</h2>
           <p>
             This project was lovingly built by <a href="https://cassidoo.co" target="_blank" rel="noopener noreferrer">@cassidoo</a> and
-            is open source on <a href="https://github.com/cassidoo/spider-solitaire-sheet" target="_blank" rel="noopener noreferrer">GitHub</a>
+            is open source on <a href="https://github.com/cassidoo/spider-solitaire-sheet" target="_blank" rel="noopener noreferrer">GitHub</a>!
           </p>
         </section>
         <div className="sheet-tabs">
