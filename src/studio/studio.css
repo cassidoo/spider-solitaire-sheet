@@ -1,0 +1,29 @@
+.studio-frame {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar button[aria-pressed='true'] { background: #dbeae0; }
+
+/* Studio's editor holds its canvas at desktop width, so editing is offered on wider screens only. */
+@media (max-width: 719px) {
+  .edit-toggle[aria-pressed='false'] { display: none !important; }
+}
+
+.game-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #fdfdfa;
+}
+
+.help-widget {
+  height: 100%;
+  overflow: auto;
+}
+.help-widget .instructions { padding: 4px 6px; }

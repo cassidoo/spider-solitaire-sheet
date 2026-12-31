@@ -35,7 +35,9 @@ function App() {
           onNewGame={() => update(() => openSheet())}
           onUndo={() => update(undo)}
           onPreview={() => update(() => openSheet(true))}
-        />
+        >
+          <a className="toolbar-link" href="studio/">Studio dashboard</a>
+        </Toolbar>
         <FormulaBar hidden={showHelp} name={focusName ?? state.name} formula={state.formula} />
         <GameGrid
           hidden={showHelp}
