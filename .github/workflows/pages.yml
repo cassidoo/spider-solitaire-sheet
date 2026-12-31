@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, cw/ag_studio]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build -- --base=/spider-solitaire-sheet/
+        env:
+          # Builds the classic sheet at the site root and the AG Studio dashboard at /studio/.
+          # The key ends up in the published JavaScript; the secret only keeps it out of the repo.
+          VITE_AG_STUDIO_LICENSE_KEY: ${{ secrets.AG_STUDIO_LICENSE_KEY }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
