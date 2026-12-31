@@ -1,4 +1,4 @@
-type FormulaBarProps = { hidden: boolean; name: string; formula: string }
+type FormulaBarProps = { hidden?: boolean; name: string; formula: string }
 
 export function FormulaBar({ hidden, name, formula }: FormulaBarProps) {
   return (

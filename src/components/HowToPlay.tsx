@@ -1,6 +1,19 @@
-export function HowToPlay({ hidden }: { hidden: boolean }) {
+type HowToPlayProps = {
+  hidden?: boolean
+  /** The sheet tab that labels these instructions when they are shown as a tab panel. */
+  labelledBy?: string
+}
+
+export function HowToPlay({ hidden, labelledBy }: HowToPlayProps) {
   return (
-    <section className="instructions" id="help" role="tabpanel" aria-labelledby="help-tab" tabIndex={0} hidden={hidden}>
+    <section
+      className="instructions"
+      id={labelledBy && 'help'}
+      role={labelledBy && 'tabpanel'}
+      aria-labelledby={labelledBy}
+      tabIndex={0}
+      hidden={hidden}
+    >
       <h2>How to play</h2>
       <ul>
         <li>Standard rules for spider solitaire apply! Make columns of card sequences in order. King through Ace is a finished column.</li>

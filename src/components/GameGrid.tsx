@@ -58,7 +58,9 @@ const columnDefs: ColDef<SheetRow, Cell>[] = columns.map((letter, column) => ({
 }))
 
 type GameGridProps = {
-  hidden: boolean
+  hidden?: boolean
+  /** The sheet tab that labels this grid when it is shown as a tab panel. */
+  labelledBy?: string
   /** Changes whenever a new game or preview opens, so the grid scrolls back to A1. */
   sessionId: number
   game: Game
@@ -69,7 +71,7 @@ type GameGridProps = {
   onCancel: () => void
 }
 
-export function GameGrid({ hidden, sessionId, game, pick, won, onActivate, onFocusCell, onCancel }: GameGridProps) {
+export function GameGrid({ hidden, labelledBy, sessionId, game, pick, won, onActivate, onFocusCell, onCancel }: GameGridProps) {
   const grid = useRef<AgGridReact<SheetRow>>(null)
   const [board, setBoard] = useState<HTMLDivElement | null>(null)
   const [boardSize, setBoardSize] = useState({ height: 0, width: 0 })
@@ -101,7 +103,14 @@ export function GameGrid({ hidden, sessionId, game, pick, won, onActivate, onFoc
   }
 
   return (
-    <div className="board" ref={setBoard} id="game" role="tabpanel" aria-labelledby="game-tab" hidden={hidden}>
+    <div
+      className="board"
+      ref={setBoard}
+      id={labelledBy && 'game'}
+      role={labelledBy && 'tabpanel'}
+      aria-labelledby={labelledBy}
+      hidden={hidden}
+    >
       <AgGridReact<SheetRow>
         ref={grid}
         theme={theme}

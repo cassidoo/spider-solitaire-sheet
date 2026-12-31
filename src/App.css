@@ -45,6 +45,9 @@ main {
 .preview-button { margin-left: auto; }
 .preview-button[aria-pressed='true'] { background: #dbeae0; }
 
+.toolbar { overflow-x: auto; scrollbar-width: none; }
+.toolbar > * { flex-shrink: 0; white-space: nowrap; }
+
 .formula-bar:not([hidden]) { display: grid; grid-template-columns: 66px 37px minmax(0, 1fr); min-height: 32px; border-bottom: 1px solid var(--line); font: 12px/1 var(--mono); }
 .name-box, .function-mark, .formula { display: flex; align-items: center; }
 .name-box, .function-mark { justify-content: center; border-right: 1px solid var(--line); }

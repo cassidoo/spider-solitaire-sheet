@@ -9,9 +9,12 @@ type SheetTabsProps = {
   active: SheetId
   preview: boolean
   onSelect: (sheet: SheetId) => void
+  /** The element every tab shows, when the sheets share one panel instead of one panel each. */
+  panelId?: string
+  credit?: string
 }
 
-export function SheetTabs({ active, preview, onSelect }: SheetTabsProps) {
+export function SheetTabs({ active, preview, onSelect, panelId, credit = 'Built with AG Grid' }: SheetTabsProps) {
   function select(sheet: SheetId) {
     onSelect(sheet)
     document.getElementById(`${sheet}-tab`)?.focus()
@@ -28,7 +31,7 @@ export function SheetTabs({ active, preview, onSelect }: SheetTabsProps) {
             type="button"
             role="tab"
             className="sheet-tab"
-            aria-controls={id}
+            aria-controls={panelId ?? id}
             aria-selected={active === id}
             tabIndex={active === id ? 0 : -1}
             onClick={() => onSelect(id)}
@@ -43,7 +46,7 @@ export function SheetTabs({ active, preview, onSelect }: SheetTabsProps) {
         ))}
       </div>
       <span className="sheet-mode">{preview ? 'Preview' : '1 suit'}</span>
-      <span className="credit">Built with AG Grid</span>
+      <span className="credit">{credit}</span>
     </div>
   )
 }

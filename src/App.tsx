@@ -39,6 +39,7 @@ function App() {
         <FormulaBar hidden={showHelp} name={focusName ?? state.name} formula={state.formula} />
         <GameGrid
           hidden={showHelp}
+          labelledBy="game-tab"
           sessionId={state.id}
           game={state.game}
           pick={state.pick}
@@ -47,7 +48,7 @@ function App() {
           onFocusCell={setFocusName}
           onCancel={() => setState(clearSelection)}
         />
-        <HowToPlay hidden={!showHelp} />
+        <HowToPlay hidden={!showHelp} labelledBy="help-tab" />
         <SheetTabs active={activeSheet} preview={state.preview} onSelect={setActiveSheet} />
         <StatusBar
           message={showHelp ? 'Select Sheet1 to return to your game.' : state.status}
